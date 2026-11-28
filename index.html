@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Speilvendt repetisjonsmontasje</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #111;
+      }
+      .montage {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-auto-rows: minmax(160px, 25vh);
+        width: 100%;
+        overflow: hidden;
+        transform: translate3d(var(--layer-x, 0), var(--layer-y, 0), 0);
+        transition:
+          filter 700ms ease,
+          opacity 700ms ease,
+          transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+        filter:
+          hue-rotate(var(--color-shift, 0deg))
+          saturate(var(--saturation, 1))
+          contrast(var(--contrast, 1));
+      }
+      .tile {
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        transition:
+          transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 700ms ease;
+      }
+      .tile img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform:
+          scale(var(--flip-x), var(--flip-y))
+          scale(var(--zoom, 1))
+          rotate(var(--rotation, 0deg))
+          skew(var(--skew, 0deg));
+        transition:
+          transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
+          filter 700ms ease;
+        filter: brightness(var(--brightness, 1));
+      }
+      .tile:nth-child(3n) {
+        --tile-delay: 80ms;
+      }
+      .tile:nth-child(3n + 1) {
+        --tile-delay: 160ms;
+      }
+      .montage[data-turbulence="true"] .tile {
+        transition-delay: var(--tile-delay, 0ms);
+      }
+      .montage[data-mood="fracture"] .tile:nth-child(odd) {
+        transform: translate(var(--turbulence-x, 8px), var(--turbulence-y, -5px));
+      }
+      .montage[data-mood="fracture"] .tile:nth-child(even) {
+        transform: translate(calc(0px - var(--turbulence-x, 8px)), var(--turbulence-y, -5px));
+      }
+      .montage[data-mood="void"] .tile {
+        opacity: var(--tile-opacity, 0.15);
+      }
+      .montage[data-mood="sequence"] .tile {
+        transform:
+          translate(
+            var(--scatter-x, 0px),
+            var(--scatter-y, 0px)
+          );
+        opacity: var(--tile-opacity, 1);
+      }
+      .montage[data-mood="sequence"] .tile:nth-child(odd) {
+        --scatter-direction: 1;
+      }
+      .montage[data-mood="sequence"] .tile:nth-child(even) {
+        transform:
+          translate(
+            calc(0px - var(--scatter-x, 0px)),
+            var(--scatter-y, 0px)
+          );
+      }
+      .sequence {
+        position: fixed;
+        z-index: 11;
+        left: 16px;
+        bottom: 16px;
+        width: min(420px, calc(100vw - 32px));
+        padding: 14px;
+        color: white;
+        background: rgb(10 10 10 / 72%);
+        border: 1px solid rgb(255 255 255 / 20%);
+        backdrop-filter: blur(10px);
+      }
+      .sequence__top {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 12px;
+      }
+      .sequence__name {
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .sequence__progress {
+        height: 2px;
+        overflow: hidden;
+        background: rgb(255 255 255 / 20%);
+      }
+      .sequence__progress span {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: white;
+        transform-origin: left;
+      }
+      .sequence__count {
+        font-size: 11px;
+        opacity: 0.7;
+      }
+      .sequence__actions {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .sequence button {
+        border: 1px solid rgb(255 255 255 / 24%);
+        min-width: 36px;
+        padding: 7px 9px;
+        color: white;
+        background: transparent;
+        cursor: pointer;
+      }
+      .sequence__values {
+        margin: 9px 0 0;
+        color: rgb(255 255 255 / 62%);
+        font: 10px/1.6 monospace;
+      }
+      .controls {
+        position: fixed;
+        z-index: 10;
+        right: 16px;
+        bottom: 16px;
+        display: flex;
+        gap: 8px;
+      }
+      .controls button {
+        border: 1px solid rgb(255 255 255 / 30%);
+        border-radius: 999px;
+        padding: 9px 12px;
+        color: white;
+        background: rgb(10 10 10 / 72%);
+        backdrop-filter: blur(8px);
+        cursor: pointer;
+      }
+      .controls button[aria-pressed="true"] {
+        background: white;
+        color: black;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .montage,
+        .tile,
+        .tile img {
+          transition-duration: 1ms;
+        }
+      }
+      @media (max-width: 600px) {
+        .montage {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .controls {
+          right: 12px;
+          bottom: 132px;
+          flex-wrap: wrap;
+        }
+        .sequence {
+          left: 12px;
+          bottom: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      class="montage"
+      id="montage"
+      aria-label="Speilvendt repetisjonsmontasje av picture_1"
+    ></main>
+    <nav class="controls" aria-label="Montasjetilstander">
+      <button type="button" data-mood="calm" aria-pressed="true">Ro</button>
+      <button type="button" data-mood="fracture" aria-pressed="false">Brudd</button>
+      <button type="button" data-mood="void" aria-pressed="false">Tomrom</button>
+    </nav>
+    <section class="sequence" aria-label="Sekvens av bildevariabler">
+      <div class="sequence__top">
+        <button type="button" id="sequence-toggle" aria-label="Pause sekvens">Pause</button>
+        <div class="sequence__progress" aria-hidden="true"><span id="sequence-bar"></span></div>
+        <span class="sequence__count" id="sequence-count">01 / 08</span>
+      </div>
+      <div class="sequence__actions">
+        <button type="button" id="sequence-prev" aria-label="Forrige keyframe">←</button>
+        <div class="sequence__name" id="sequence-name">Grunnbilde</div>
+        <button type="button" id="sequence-next" aria-label="Neste keyframe">→</button>
+      </div>
+      <p class="sequence__values" id="sequence-values"></p>
+    </section>
+    <script src="script.js"></script>
+  </body>
+</html>
